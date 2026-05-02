@@ -1,5 +1,3 @@
-# app.py - SentinEL (Enhanced hybrid scoring for broad spear-phishing detection)
-# UI-only changes: stronger, broader heuristics and presets (Normal/High/Aggressive).
 import streamlit as st
 import torch
 import torch.nn.functional as F
@@ -15,9 +13,7 @@ from datetime import datetime
 import hashlib
 import numpy
 
-# ---------------------------
 # Page config
-# ---------------------------
 st.set_page_config(
     page_title="SentinEL | Spear Phishing Defense",
     page_icon="🛡️",
@@ -25,9 +21,7 @@ st.set_page_config(
     initial_sidebar_state="auto",
 )
 
-# ---------------------------
 # Global CSS (UI / accessibility)
-# ---------------------------
 st.markdown("""
 <style>
 /* --- Layout & page background --- */
@@ -83,9 +77,7 @@ a, button, input, textarea { -webkit-tap-highlight-color: rgba(0,0,0,0); }
 </style>
 """, unsafe_allow_html=True)
 
-# ---------------------------
 # Utilities: hashing + safe extraction + redaction
-# ---------------------------
 def simple_hash(text: str) -> str:
     return hashlib.sha1(text.encode("utf-8")).hexdigest()[:10]
 
@@ -107,9 +99,8 @@ def redact_pii_for_export(text: str) -> str:
     text = re.sub(r"\b[A-Z]{2}\d{2}[A-Z0-9]{10,30}\b", "[REDACTED_IBAN]", text)
     return text
 
-# ---------------------------
-# Model loading (cached)
-# ---------------------------
+
+# Model loading (from huggingface)
 @st.cache_resource
 def load_model(model_id: str = "iammuhsina/spear-phishing-bert"):
     try:
@@ -124,9 +115,8 @@ def load_model(model_id: str = "iammuhsina/spear-phishing-bert"):
 
 tokenizer, model, device = load_model()
 
-# ---------------------------
+
 # Prediction helper
-# ---------------------------
 def predict_probability(text: str):
     if tokenizer is None or model is None:
         raise RuntimeError("Model not loaded.")
@@ -137,9 +127,8 @@ def predict_probability(text: str):
         probs = F.softmax(outputs.logits, dim=1).cpu().numpy()[0]
     return float(probs[1])
 
-# ---------------------------
-# Trigger scoring functions (unchanged detection logic - expanded keywords)
-# ---------------------------
+
+# Trigger scoring functions 
 URL_RE = re.compile(r"https?://[^\s)'\"]+", flags=re.I)
 SHORT_URL_RE = re.compile(r"\b(?:bit\.ly|t\.co|tinyurl\.com|goo\.gl|ow\.ly|buff\.ly|rb\.gy|tiny\.cc)\b", flags=re.I)
 EMAIL_RE = re.compile(r"[\w\.-]+@[\w\.-]+", flags=re.I)
@@ -158,7 +147,7 @@ def extract_domain(url: str) -> str:
     except:
         return ""
 
-# ---- Fixed likely_homoglyph: safe regex and heuristics ----
+# ---- likely_homoglyph: safe regex and heuristics ----
 def likely_homoglyph(domain: str) -> bool:
     """
     Heuristic tests for suspicious domains:

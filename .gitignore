@@ -1,5 +1,2 @@
-models/
 venv/
 __pycache__/
-*.bin
-*.zip
